@@ -48,3 +48,9 @@ Thumbs.db
 *.mov
 *.wmv
 
+.gitignore
+test/
+data/
+ncbi_dataset/
+datasets
+md5sum.txt
