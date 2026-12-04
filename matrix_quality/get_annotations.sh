@@ -1,16 +1,14 @@
 SPECIES=$1
 ASSEMBLY_NAME=$2
 
-# if ! command -v datasets &> /dev/null; then
-#     # echo "Downloading NCBI datasets CLI..."
-#     # curl -sL 'https://ftp.ncbi.nlm.nih.gov/pub/datasets/command-line/v2/linux-amd64/datasets' -o datasets
-#     # chmod +x datasets
-#     # DATASETS_BIN="./datasets"
-# else
-#     DATASETS_BIN="datasets"
-# fi
-
-# ASSEMBLY_NAME=$(echo $ASSEMBLY | sed "s/\..*//g")
+if ! command -v datasets &> /dev/null; then
+    echo "Downloading NCBI datasets CLI..."
+    curl -sL 'https://ftp.ncbi.nlm.nih.gov/pub/datasets/command-line/v2/linux-amd64/datasets' -o datasets
+    chmod +x datasets
+    DATASETS_BIN="./datasets"
+else
+    DATASETS_BIN="datasets"
+fi
 
 ACCESSION=$($DATASETS_BIN summary genome taxon $SPECIES --as-json-lines | 
 grep "$ASSEMBLY_NAME" |

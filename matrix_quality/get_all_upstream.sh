@@ -1,8 +1,9 @@
 ASSEMBLY_NAME=$1
+ASSEMBLY=$2
 
-cat $ASSEMBLY_NAME.fa | grep "^>" | sed "s/>//g" | cut -f1 -d " " | sort | uniq > test/fasta_chr.txt
+cat $ASSEMBLY | grep "^>" | sed "s/>//g" | cut -f1 -d " " | sort | uniq > test/fasta_chr.txt
 
-cat test/$ASSEMBLY_NAME.gff | awk "/^##sequence-region/ {print $2}" | cut -f2 -d" " > test/gff_chr.txt
+cat test/$ASSEMBLY_NAME.gff | awk '/^##sequence-region/ {print $2}' | cut -f2 -d" " > test/gff_chr.txt
 
 awk 'BEGIN{FS=OFS="\t"}
 NR == FNR {gff_id[FNR] = $1;next}
