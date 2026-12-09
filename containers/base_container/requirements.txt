@@ -1,0 +1,18 @@
+numpy==1.26.4
+pandas==2.0.2
+
+## -------------------------------------------------------------------------
+## BiasAway 3.3.0 runtime dependencies
+## -------------------------------------------------------------------------
+## BiasAway is installed in this container because it is the pipeline's
+## general-purpose Python 3.10 environment. Its dependencies are listed here
+## so that they resolve correctly instead of through BiasAway's own metadata,
+## which still points at the deprecated `sklearn` PyPI stub. `ushuffle` is the
+## C extension that provides the `ushuffle` module used by BiasAway (called
+## `cyushuffle` in the bioconda recipe).
+biopython
+matplotlib
+scikit-learn
+scipy
+seaborn
+ushuffle==1.1.2

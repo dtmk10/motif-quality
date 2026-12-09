@@ -48,9 +48,26 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Pixi files
+.vscode/
+.pixi/*
+!.pixi/config.toml
+pixi.*
+
+# Nextflow Artifacts
+.nextflow.log*
+work/
+container_cache/
+.nextflow/
+stub_run.log
+results/
+
+.gitattributes
 .gitignore
 test/
 data/
 ncbi_dataset/
 datasets
 md5sum.txt
+TASK*.md
+AGENTS.md

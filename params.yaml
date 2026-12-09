@@ -1,0 +1,67 @@
+###########################################
+## Matrix quality pipeline parameters     ##
+###########################################
+## Run with:
+##   nextflow run main.nf -params-file params.yaml -resume
+##
+## Every parameter below can be overridden by editing this file or by passing
+## the corresponding `--parameter_name value` on the command line.
+###########################################
+
+##-----------------------------------------##
+##          General parameters             ##
+##-----------------------------------------##
+
+## Directory where published results are written. Two matrix-quality HTML
+## synthesis reports are produced per input motif (untrimmed and trimmed)
+## underneath `matrix_quality/`.
+output_dir: results
+
+## How published files are staged in `output_dir` (copy, symlink, rellink, ...).
+publish_dir_mode: copy
+
+##-----------------------------------------##
+##          Resource ceilings              ##
+##-----------------------------------------##
+
+## Maximum memory a single task may request (Nextflow memory unit string).
+max_memory: "128.GB"
+
+## Maximum number of CPUs a single task may request.
+max_cpus: 50
+
+## Maximum wall-clock time a single task may request (Nextflow duration string).
+max_time: "10.day"
+
+##-----------------------------------------##
+##            Input parameters             ##
+##-----------------------------------------##
+
+## Species name as registered in NCBI Taxonomy. Used to query NCBI datasets
+## for the genome annotation (GFF3) matching the assembly below.
+species_name: "Arabidopsis thaliana"
+
+## Genome assembly in FASTA format. The file name stem (e.g. TAIR10) is used
+## as the assembly identifier when looking up annotations and building the
+## Markov background model.
+genome_fasta: ../data/TAIR10.fa
+
+## Peak calls in narrowPeak format. These regions are used as the positive
+## sequence set when evaluating each motif with RSAT matrix-quality.
+peaks_narrowpeak: ../data/GSE222657_35SCO_peaks.narrowPeak.narrowPeak
+
+## Motif collection in TRANSFAC format. Each record in the file is split into
+## its own matrix and evaluated independently, yielding one HTML report per motif.
+motifs_transfac: ../data/discovered_motifs/bZIP59-I1_motifs_discovered.tf
+
+##-----------------------------------------##
+##            Motif trimming               ##
+##-----------------------------------------##
+
+## Information-content threshold (0-1) used by convert-matrix to trim
+## low-information columns at the matrix edges.
+motif_trim_threshold: 0.3
+
+## Information-content threshold (0-1) used by convert-matrix to remove
+## isolated high-information spikes before edge trimming.
+motif_trim_spike_threshold: 0.6
