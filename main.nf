@@ -3,10 +3,12 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     Matrix quality evaluation pipeline - entry point
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    Evaluates every motif from a TRANSFAC file against a set of peak regions and
-    against TSS-proximal upstream regions. For each motif, the pipeline downloads
-    genome annotations, extracts sequences, trims the matrix and runs RSAT
-    matrix-quality. One HTML synthesis report is published per motif.
+    Evaluates every motif from the TRANSFAC files listed in `samplesheet.csv`
+    against their sample's foreground sequences and BiasAway background. For each
+    motif, the pipeline extracts sequences (when needed), builds a background
+    model from foreground + BiasAway sequences, trims the matrix and runs RSAT
+    matrix-quality. One HTML synthesis report is published per motif and analysis
+    variant under `<sample_id>/<motif>/`.
 
     Usage:
         nextflow run main.nf -params-file params.yaml -resume

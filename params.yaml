@@ -12,9 +12,10 @@
 ##          General parameters             ##
 ##-----------------------------------------##
 
-## Directory where published results are written. Two matrix-quality HTML
-## synthesis reports are produced per input motif (untrimmed and trimmed)
-## underneath `matrix_quality/`.
+## Directory where published results are written. Under `matrix_quality/` each
+## input motif gets its own folder with `untrimmed/` and `trimmed/` subfolders.
+## Every subfolder contains the full HTML synthesis report plus all tables the
+## report references.
 output_dir: results
 
 ## How published files are staged in `output_dir` (copy, symlink, rellink, ...).
@@ -34,25 +35,31 @@ max_cpus: 50
 max_time: "10.day"
 
 ##-----------------------------------------##
-##            Input parameters             ##
+##            Input samplesheet            ##
 ##-----------------------------------------##
 
-## Species name as registered in NCBI Taxonomy. Used to query NCBI datasets
-## for the genome annotation (GFF3) matching the assembly below.
-species_name: "Arabidopsis thaliana"
+## CSV samplesheet with one row per sample and the columns:
+##   sample_id, genome_fasta, peaks_narrowpeak, foreground_fasta,
+##   motifs_transfac, background_pool
+## A row supplies either `genome_fasta` + `peaks_narrowpeak` (foreground
+## sequences are extracted with bedtools) or a ready-made `foreground_fasta`.
+## `background_pool` may be a pre-extracted pool directory or its tarball.
+samplesheet: samplesheet.csv
 
-## Genome assembly in FASTA format. The file name stem (e.g. TAIR10) is used
-## as the assembly identifier when looking up annotations and building the
-## Markov background model.
-genome_fasta: ../data/TAIR10.fa
+##-----------------------------------------##
+##         BiasAway background pool        ##
+##-----------------------------------------##
 
-## Peak calls in narrowPeak format. These regions are used as the positive
-## sequence set when evaluating each motif with RSAT matrix-quality.
-peaks_narrowpeak: ../data/GSE222657_35SCO_peaks.narrowPeak.narrowPeak
+## Background sequence length to take from the pool. Always use 100 bp
+## (the pool therefore contains a `100bp/` directory).
+background_sequence_length: 100
 
-## Motif collection in TRANSFAC format. Each record in the file is split into
-## its own matrix and evaluated independently, yielding one HTML report per motif.
-motifs_transfac: ../data/discovered_motifs/bZIP59-I1_motifs_discovered.tf
+## Number of Background sequences generated per foreground (NarrowPeaks)
+## sequence by `biasaway g`.
+biasaway_nfold: 1
+
+## Seed used by BiasAway to make background selection reproducible.
+biasaway_random_seed: 42
 
 ##-----------------------------------------##
 ##            Motif trimming               ##
