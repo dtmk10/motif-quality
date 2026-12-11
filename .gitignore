@@ -72,3 +72,5 @@ md5sum.txt
 TASK*.md
 AGENTS.md
 samplesheet.csv
+results_pre_markov0/
+mapping.tsv

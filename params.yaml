@@ -1,5 +1,5 @@
 ###########################################
-## Matrix quality pipeline parameters     ##
+## Motif discovery + matrix-quality params ##
 ###########################################
 ## Run with:
 ##   nextflow run main.nf -params-file params.yaml -resume
@@ -12,13 +12,11 @@
 ##          General parameters             ##
 ##-----------------------------------------##
 
-## Directory where published results are written. Under `matrix_quality/` each
-## input motif gets its own folder with `untrimmed/` and `trimmed/` subfolders.
-## Every subfolder contains the full HTML synthesis report plus all tables the
-## report references.
-output_dir: results
+## Directory where all published results are written (sanity checks, RSAT
+## archives, prepared inputs and matrix-quality reports).
+outdir: results
 
-## How published files are staged in `output_dir` (copy, symlink, rellink, ...).
+## How published files are staged in `outdir` (copy, symlink, rellink, ...).
 publish_dir_mode: copy
 
 ##-----------------------------------------##
@@ -26,25 +24,69 @@ publish_dir_mode: copy
 ##-----------------------------------------##
 
 ## Maximum memory a single task may request (Nextflow memory unit string).
-max_memory: "128.GB"
+max_memory: "28.GB"
 
 ## Maximum number of CPUs a single task may request.
-max_cpus: 50
+max_cpus: 24
 
 ## Maximum wall-clock time a single task may request (Nextflow duration string).
 max_time: "10.day"
 
 ##-----------------------------------------##
-##            Input samplesheet            ##
+##              Input mapping              ##
 ##-----------------------------------------##
 
-## CSV samplesheet with one row per sample and the columns:
-##   sample_id, genome_fasta, peaks_narrowpeak, foreground_fasta,
-##   motifs_transfac, background_pool
-## A row supplies either `genome_fasta` + `peaks_narrowpeak` (foreground
-## sequences are extracted with bedtools) or a ready-made `foreground_fasta`.
-## `background_pool` may be a pre-extracted pool directory or its tarball.
-samplesheet: samplesheet.csv
+## Tab-separated mapping file, one row per NarrowPeak dataset. Required columns:
+##   Batch_name, Peaks, Organism, Taxon, Taxon_ID, Data, Source,
+##   Genome_version, Genome_fasta, Chrom_sizes, TF, Dataset_ID, Background_pool
+## The Peaks column must be the second column (used by the sanity checks).
+## `meta.id` used throughout the pipeline is "<Batch_name>-<Dataset_ID>".
+mapping_file: mapping.tsv
+
+##-----------------------------------------##
+##          Peak pre-processing            ##
+##-----------------------------------------##
+
+## Window (bp) added on each side of the peak summit for motif discovery.
+peak_window_small: 50
+
+## Window (bp) added on each side of the peak summit for centrality. Kept for
+## parity with the reference pipeline; not used by the matrix-quality workflow.
+peak_window_big: 250
+
+##-----------------------------------------##
+##            Motif discovery              ##
+##-----------------------------------------##
+
+## Comma-separated list of RSAT peak-motifs discovery algorithms.
+peakmotifs_disco: "oligos,dyads,positions,local_words"
+
+## Number of motifs reported per discovery algorithm.
+peakmotifs_disco_nb_motifs: 3
+
+## Minimum oligonucleotide length for discovered motifs.
+peakmotifs_disco_min_oligo: 6
+
+## Maximum oligonucleotide length for discovered motifs.
+peakmotifs_disco_max_oligo: 7
+
+## Positional class interval (bp) for the `positions` algorithm.
+peakmotifs_class_interval: 25
+
+## Comma-separated list of peak-motifs tasks to run.
+peakmotifs_tasks: "purge,seqlen,composition,disco,merge_motifs,split_motifs,timelog,archive,synthesis"
+
+##-----------------------------------------##
+##              Motif trimming             ##
+##-----------------------------------------##
+
+## Information-content threshold (0-1) used by convert-matrix to trim
+## low-information columns at the matrix edges.
+trim_threshold: 0.3
+
+## Information-content threshold (0-1) used by convert-matrix to remove
+## isolated high-information spikes before edge trimming.
+trim_spike_threshold: 0.6
 
 ##-----------------------------------------##
 ##         BiasAway background pool        ##
@@ -54,21 +96,9 @@ samplesheet: samplesheet.csv
 ## (the pool therefore contains a `100bp/` directory).
 background_sequence_length: 100
 
-## Number of Background sequences generated per foreground (NarrowPeaks)
-## sequence by `biasaway g`.
+## Number of background sequences generated per foreground sequence by
+## `biasaway g`.
 biasaway_nfold: 1
 
 ## Seed used by BiasAway to make background selection reproducible.
 biasaway_random_seed: 42
-
-##-----------------------------------------##
-##            Motif trimming               ##
-##-----------------------------------------##
-
-## Information-content threshold (0-1) used by convert-matrix to trim
-## low-information columns at the matrix edges.
-motif_trim_threshold: 0.3
-
-## Information-content threshold (0-1) used by convert-matrix to remove
-## isolated high-information spikes before edge trimming.
-motif_trim_spike_threshold: 0.6

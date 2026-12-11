@@ -53,24 +53,12 @@ process MATRIX_QUALITY {
         -perm background 10 \\
         -bgfile $background \\
         -bg_format oligo-analysis \\
-        -plot peaks occ_proba \\
         -plot peaks nwd \\
-        -plot background occ_proba \\
         -plot background nwd \\
         -o ${prefix}/mq_out
 
     matrix_subdir=\$(find ${prefix} -mindepth 1 -maxdepth 1 -type d ! -name '.*' | head -n 1)
     mv "\$matrix_subdir" ${report_id}_matrix_quality
     mv ${report_id}_matrix_quality/mq_out_synthesis.html ${report_id}_matrix_quality/${report_id}_synthesis.html
-    """
-
-    stub:
-    def sample_id = meta.sample_id ?: meta.id
-    def motif_id = meta.motif_id ?: meta.id
-    def analysis = meta.analysis ?: 'untrimmed'
-    def report_id = "${sample_id}__${motif_id}_${analysis}"
-    """
-    mkdir -p ${report_id}_matrix_quality
-    touch ${report_id}_matrix_quality/${report_id}_synthesis.html
     """
 }

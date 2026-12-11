@@ -55,13 +55,4 @@ process BIASAWAY {
         biasaway: \$(biasaway -v 2>&1 | head -n 1)
     END_VERSIONS
     """
-
-    stub:
-    """
-    touch biasaway_background.fa
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        biasaway: stub
-    END_VERSIONS
-    """
 }

@@ -29,13 +29,4 @@ process COMBINE_BACKGROUND {
         coreutils: \$(cat --version 2>/dev/null | head -n 1 || echo "unknown")
     END_VERSIONS
     """
-
-    stub:
-    """
-    touch combined_background.fa
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        coreutils: stub
-    END_VERSIONS
-    """
 }

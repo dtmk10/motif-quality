@@ -22,12 +22,7 @@ process BACKGROUND_MODEL {
     create-background-model \\
         -i $genome \\
         -o dataset.ms \\
-        -markov 1 \\
+        -markov 0 \\
         -out_format oligo-analysis
-    """
-
-    stub:
-    """
-    touch dataset.ms
     """
 }

@@ -43,16 +43,4 @@ process SPLIT_MOTIFS {
         awk: \$(awk --version 2>/dev/null | head -n 1 || echo "unknown")
     END_VERSIONS
     """
-
-    stub:
-    def outdir = task.ext.prefix ?: 'motifs'
-    """
-    mkdir -p ${outdir}
-    touch ${outdir}/stub_motif.tf
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        awk: stub
-    END_VERSIONS
-    """
 }
