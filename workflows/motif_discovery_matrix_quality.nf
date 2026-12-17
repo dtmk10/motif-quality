@@ -3,20 +3,21 @@
     Motif discovery + matrix-quality workflow
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     This workflow forks the JASPAR curation pipeline from its reference
-    implementation (data/CBGR-jaspar_curation_pipeline-75e5c33b8102) up to the
-    motif-selection step. Motif selection (CENTRAL_ENRICHMENT + SELECT_TOPK) is
-    replaced by the matrix-quality evaluation.
+    implementation (data/CBGR-jaspar_curation_pipeline-75e5c33b8102) and keeps
+    both CentriMo top-motif selection and matrix-quality evaluation.
 
     Reference steps reused verbatim (containers preserved):
       INITIAL_INPUT_PEAKS -> SANITY_CHECKS -> INPUT_INT
       EXTRACT_SUMMITS -> SLOP_SMALL -> GETFASTA_SMALL
       RSAT_MOTIF_DISCOVERY -> MOTIF_TRIMMING_INTERNAL
+      SLOP_BIG -> GETFASTA_BIG -> CENTRAL_ENRICHMENT -> SELECT_TOPK
+      TRANSFAC2MEME -> MATRIX_LOGOS_INT
 
-    matrix-quality takeover:
+    matrix-quality evaluation:
       Foreground = the small-window peak FASTA used for discovery.
       Background = BiasAway GC-matched sequences from the sample's pool.
       One HTML report per discovered motif, for both the untrimmed and the
-      reference-trimmed matrix.
+      reference-trimmed matrix, plus one metrics table/plot per dataset.
 
     Input: a tab-separated mapping file with the reference columns plus a
     `Background_pool` column (see mapping.tsv).
@@ -27,9 +28,16 @@ include { INPUT_INT } from '../subworkflows/input_int.nf'
 include { SANITY_CHECKS } from '../modules/local/sanity_checks/main.nf'
 include { EXTRACT_SUMMITS } from '../modules/local/extract_summits/main.nf'
 include { BEDTOOLS_SLOP as SLOP_SMALL } from '../modules/local/bedtools/slop/main.nf'
+include { BEDTOOLS_SLOP as SLOP_BIG } from '../modules/local/bedtools/slop/main.nf'
 include { BEDTOOLS_GETFASTA as GETFASTA_SMALL } from '../modules/local/bedtools/getfasta/main.nf'
+include { BEDTOOLS_GETFASTA as GETFASTA_BIG } from '../modules/local/bedtools/getfasta/main.nf'
 include { RSAT_MOTIF_DISCOVERY } from '../modules/local/rsat_motif_discovery/main.nf'
 include { MOTIF_TRIMMING_INTERNAL } from '../modules/local/motif_trimming/internal/main.nf'
+include { MOTIF_TRIMMING_INTERNAL as MOTIF_TRIMMING_MEME } from '../modules/local/motif_trimming/internal/main.nf'
+include { CENTRAL_ENRICHMENT } from '../modules/local/centrality/enrichment/main.nf'
+include { SELECT_TOPK } from '../modules/local/select_topk/main.nf'
+include { TRANSFAC2MEME } from '../modules/local/transfac2meme/main.nf'
+include { MATRIX_LOGOS_INT } from '../modules/local/matrix_logos/internal/main.nf'
 include { PREPARE_DISCOVERY_OUTPUT } from '../modules/local/prepare_discovery_output/main.nf'
 
 include { BIASAWAY } from '../modules/local/biasaway/main.nf'
@@ -38,6 +46,7 @@ include { BACKGROUND_MODEL } from '../modules/local/background_model/main.nf'
 include { SPLIT_MOTIFS as SPLIT_MOTIFS_UNTRIMMED } from '../modules/local/split_motifs/main.nf'
 include { SPLIT_MOTIFS as SPLIT_MOTIFS_TRIMMED } from '../modules/local/split_motifs/main.nf'
 include { MATRIX_QUALITY } from '../modules/local/matrix_quality/main.nf'
+include { MATRIX_QUALITY_METRICS } from '../modules/local/matrix_quality_metrics/main.nf'
 
 include { SPLIT_MOTIF_SITES } from '../modules/local/split_motif_sites/main.nf'
 include { EXTRACT_SITES } from '../modules/local/extract_sites/main.nf'
@@ -82,14 +91,43 @@ workflow MOTIF_DISCOVERY_MATRIX_QUALITY {
         }
 
     // ---------------------------------------------------------------------------------
-    // Reference motif trimming, verbatim. Only the TRANSFAC -> TRANSFAC conversion
-    // is needed for matrix-quality (the MEME output is not consumed here).
+    // Reference motif trimming, verbatim. Keep the TRANSFAC output for
+    // matrix-quality and the MEME output for CentriMo/top-motif selection.
     // ---------------------------------------------------------------------------------
     internal_format_channel = channel.of(['transfac', 'transfac'])
     motifs_options = rsat_discovered_motifs.combine(internal_format_channel)
+    trimmed_motif = MOTIF_TRIMMING_INTERNAL(motifs_options)
 
-    MOTIF_TRIMMING_INTERNAL(motifs_options)
-    trimmed_motif = MOTIF_TRIMMING_INTERNAL.out.trimmed_motif
+    meme_format_channel = channel.of(['transfac', 'meme'])
+    motifs_options_meme = rsat_discovered_motifs.combine(meme_format_channel)
+    trimmed_motif_meme = MOTIF_TRIMMING_MEME(motifs_options_meme)
+
+    // ---------------------------------------------------------------------------------
+    // Reference CentriMo centrality and top-k motif selection.
+    // ---------------------------------------------------------------------------------
+    trimmed_for_slop = trimmed_motif
+        .map { meta, trimmed, trim_values, sites, summits, genome, chrom_sizes ->
+            [meta, summits, genome, chrom_sizes]
+        }
+    SLOP_BIG(trimmed_for_slop, params.peak_window_big)
+    GETFASTA_BIG(SLOP_BIG.out.bed)
+    big_peak_fasta = GETFASTA_BIG.out.fasta
+
+    ch_big_peak_fasta = big_peak_fasta
+        .map { meta, fasta, summits, genome, chrom_sizes ->
+            [meta.id, meta, fasta]
+        }
+    ch_trimmed_meme_for_centrimo = trimmed_motif_meme
+        .map { meta, trimmed, trim_values, sites, summits, genome, chrom_sizes ->
+            [meta.id, meta, trimmed, trim_values, sites, genome]
+        }
+    central_enrichment_input = ch_trimmed_meme_for_centrimo
+        .join(ch_big_peak_fasta)
+        .map { dataset_id, meta, trimmed, trim_values, sites, genome, meta2, fasta ->
+            [meta, trimmed, trim_values, sites, genome, fasta]
+        }
+    centrality_values = CENTRAL_ENRICHMENT(central_enrichment_input)
+    select_topk_output = SELECT_TOPK(centrality_values)
 
     // ---------------------------------------------------------------------------------
     // Split every motif collection into one TRANSFAC file per motif, keeping the
@@ -107,6 +145,10 @@ workflow MOTIF_DISCOVERY_MATRIX_QUALITY {
                 [meta + [motif_id: motif_file.baseName], motif_file]
             }
         }
+
+    // Generate JASPAR matrices and logos for every trimmed motif.
+    TRANSFAC2MEME(ch_trimmed_records)
+    MATRIX_LOGOS_INT(TRANSFAC2MEME.out.meme)
 
     ch_untrimmed_split_input = rsat_discovered_motifs
         .map { meta, transfac, sites, summits, genome, chrom_sizes ->
@@ -236,4 +278,44 @@ workflow MOTIF_DISCOVERY_MATRIX_QUALITY {
             [meta, motif_file, peaks_fa, biasaway_fa, background]
         }
     MATRIX_QUALITY(matrix_quality_input)
+
+    // ---------------------------------------------------------------------------------
+    // Per-dataset metrics summary: one TSV and one combined plot under
+    // results/<dataset>/. Reports are grouped per dataset and merged with all
+    // motif JASPAR paths and CentriMo-selected motif records.
+    // ---------------------------------------------------------------------------------
+    ch_mq_reports_by_dataset = MATRIX_QUALITY.out.report
+        .map { meta, report -> [meta.id, report] }
+        .groupTuple()
+
+    ch_logos_by_dataset = MATRIX_LOGOS_INT.out.pwm_jaspar
+        .flatMap { meta, jaspar_files ->
+            def files = jaspar_files instanceof List ? jaspar_files : [jaspar_files]
+            files
+                .findAll { jaspar_file -> !jaspar_file.name.endsWith('_rc.jaspar') }
+                .collect { jaspar_file -> [meta.id, jaspar_file] }
+        }
+        .groupTuple()
+
+    ch_selected_motifs_by_dataset = select_topk_output
+        .flatMap { meta, ft_files, meme_files, trim_files, id_files, eval_files, centrimo_txt, genome ->
+            def files = ft_files instanceof List ? ft_files : [ft_files]
+            files.collect { ft_file -> [meta.id, ft_file] }
+        }
+        .groupTuple()
+
+    ch_curation_table = channel.value(
+        params.curated_motifs_table
+            ? file(params.curated_motifs_table, checkIfExists: true)
+            : []
+    )
+
+    ch_metrics_input = ch_mq_reports_by_dataset
+        .join(ch_logos_by_dataset)
+        .join(ch_selected_motifs_by_dataset)
+        .map { dataset_id, reports, logos, selected_motifs ->
+            [dataset_id, reports, logos, selected_motifs]
+        }
+
+    MATRIX_QUALITY_METRICS(ch_metrics_input, ch_curation_table)
 }

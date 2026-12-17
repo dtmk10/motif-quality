@@ -50,8 +50,7 @@ mapping_file: mapping.tsv
 ## Window (bp) added on each side of the peak summit for motif discovery.
 peak_window_small: 50
 
-## Window (bp) added on each side of the peak summit for centrality. Kept for
-## parity with the reference pipeline; not used by the matrix-quality workflow.
+## Window (bp) added on each side of the peak summit for CentriMo centrality.
 peak_window_big: 250
 
 ##-----------------------------------------##
@@ -87,6 +86,21 @@ trim_threshold: 0.3
 ## Information-content threshold (0-1) used by convert-matrix to remove
 ## isolated high-information spikes before edge trimming.
 trim_spike_threshold: 0.6
+
+##-----------------------------------------##
+##          CentriMo motif selection        ##
+##-----------------------------------------##
+
+## Number of top CentriMo-selected motifs retained per dataset.
+number_motifs: 3
+
+##-----------------------------------------##
+##         External curation table          ##
+##-----------------------------------------##
+
+## CSV containing a `curation_id` column with motif IDs selected for curation.
+## All curated motifs are trimmed. Set to empty to write is_curation_selected as NA.
+curated_motifs_table: "data/JASPAR2026_collected_curated_motifs-collected_motifs.csv"
 
 ##-----------------------------------------##
 ##         BiasAway background pool        ##

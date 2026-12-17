@@ -122,7 +122,7 @@ The following variables can be set or changed in [params.yaml](params.yaml):
 | Parameter | Default | Description |
 | --- | --- | --- |
 | `peak_window_small` | `50` | Window (bp) added on each side of the peak summit for motif discovery. |
-| `peak_window_big` | `250` | Window (bp) for centrality. Kept for parity with the reference pipeline; not used by the matrix-quality workflow. |
+| `peak_window_big` | `250` | Window (bp) added on each side of the peak summit for CentriMo centrality. |
 
 **3. Motif discovery**
 
@@ -142,7 +142,14 @@ The following variables can be set or changed in [params.yaml](params.yaml):
 | `trim_threshold` | `0.3` | Information-content threshold (0–1) for trimming low-information matrix edges. |
 | `trim_spike_threshold` | `0.6` | Information-content threshold (0–1) for removing isolated high-information spikes before edge trimming. |
 
-**5. BiasAway background**
+**5. CentriMo selection and curation table**
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `number_motifs` | `3` | Number of top CentriMo-selected motifs retained per dataset. |
+| `curated_motifs_table` | `""` (empty) | Optional CSV with a `curation_id` column. When empty, `is_curation_selected` is written as `NA`. |
+
+**6. BiasAway background**
 
 | Parameter | Default | Description |
 | --- | --- | --- |
@@ -150,7 +157,7 @@ The following variables can be set or changed in [params.yaml](params.yaml):
 | `biasaway_nfold` | `1` | Number of background sequences generated per foreground sequence. |
 | `biasaway_random_seed` | `42` | Seed for reproducible background selection. |
 
-**6. Resource ceilings**
+**7. Resource ceilings**
 
 | Parameter | Default | Description |
 | --- | --- | --- |
@@ -197,6 +204,19 @@ results/
 │           │   └── <dataset_id>__<motif_id>_untrimmed_synthesis.html
 │           └── trimmed/
 │               └── <dataset_id>__<motif_id>_trimmed_synthesis.html
+├── central_enrichment/
+├── top_motifs/
+│   └── <dataset_id>-<genome_version>-<tf>/
+├── motifs_and_logos/
+│   └── <dataset_id>-<motif_id>.jaspar
+├── matrix_quality_summary/
+│   └── <dataset_id>/
+│       ├── trimmed/
+│       │   ├── <dataset_id>_trimmed_matrix_quality.tsv
+│       │   └── <dataset_id>_trimmed_metrics.png
+│       └── untrimmed/
+│           ├── <dataset_id>_untrimmed_matrix_quality.tsv
+│           └── <dataset_id>_untrimmed_metrics.png
 └── pipeline_info/
 ```
 
@@ -207,6 +227,10 @@ results/
 | `prepared/` | Discovery inputs per dataset (`<dataset_id>_test.fasta`, `<dataset_id>_motifs_discovered.tf`) and `trimmed/<motif_id>.tf` matrices with re-embedded `BA`/`BS` sites. |
 | `motif_sites/` | Trimmed site coordinates (`.bed`) and sequences (`.sites`) per motif. |
 | `matrix_quality/` | One folder per dataset/motif, split into `untrimmed/` and `trimmed/` reports (see above). |
+| `central_enrichment/` | CentriMo enrichment tables and site-count files per dataset. |
+| `top_motifs/` | Top `number_motifs` motifs selected from CentriMo per dataset (`.ft`, `.meme`, `.id`, `.eval`, trim values). |
+| `motifs_and_logos/` | Forward and reverse-complement JASPAR matrices and SVG logos for every trimmed motif. |
+| `matrix_quality_summary/<dataset_id>/<trimmed\|untrimmed>/` | Per-dataset, per-analysis `<dataset_id>_<analysis>_matrix_quality.tsv` metrics table and `<dataset_id>_<analysis>_metrics.png` summary plot. |
 | `pipeline_info/` | Nextflow execution report, timeline, trace, and DAG. |
 
 The main matrix-quality entry point is `<dataset_id>__<motif_id>_<untrimmed|trimmed>_synthesis.html`; each report links the tables and figures in the same folder.
